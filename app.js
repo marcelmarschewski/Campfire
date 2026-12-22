@@ -102,6 +102,42 @@ $("savePass").onclick = async () => {
   alert(error ? error.message : "password changed");
 };
 
+// ---------- welcome bot ----------
+const BOT_NAME = "Marschewski";
+const BOT_PIC = "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#8ecbff"/><circle cx="20" cy="30" r="12" fill="#fff"/><circle cx="20" cy="15" r="9" fill="#fff"/><circle cx="17" cy="13" r="1.6" fill="#0e081c"/><circle cx="23" cy="13" r="1.6" fill="#0e081c"/><path d="M20 16l8 2-8 1z" fill="#ff7a45"/><path d="M12 8h16M15 8V2h10v6" stroke="#0e081c" stroke-width="3" fill="#0e081c"/></svg>`);
+const botLines = () => [
+  `hey @${me.username}! 👋 I'm ${BOT_NAME}. Welcome to Campfire. Here's how everything works.`,
+  "💬 DMs: press the campfire button (top left), then \"+ new DM\" and type your friend's username.",
+  "🏕️ Servers: the + button makes one. The ↪ button joins one with an invite code. To invite friends, open your server and press \"copy invite\".",
+  "📺 Channels: # is for text, 🔊 is for voice. The server owner can add more with \"+ channel\".",
+  "🖼️ Pictures: press the picture button next to the message box.",
+  "🎙️ Voice messages: press the mic button to record, press it again to send.",
+  "📞 Calls: open a DM or a voice channel and press \"join call\". There you can mute, turn on your camera or share your screen.",
+  "🎨 Your own server page: if you own a server, press \"</> code server\" to design it with HTML, CSS and JavaScript and pick the colors.",
+  "⚙️ Settings: press your name at the bottom left to change your picture, username, about me or password.",
+  "🛡️ Stay safe: only call and share invites with people you know, and never give anyone your password. Have fun! 🔥",
+];
+function openBot() {
+  clearChat();
+  channel = { id: "bot", kind: "bot" };
+  document.querySelectorAll("#channelList button").forEach((b) => b.classList.toggle("on", b.dataset.channel === "bot"));
+  $("chatTitle").textContent = BOT_NAME;
+  $("messages").replaceChildren(...botLines().map((line) =>
+    el("div", { className: "msg" },
+      el("img", { className: "pic", src: BOT_PIC, alt: "" }),
+      el("b", { textContent: BOT_NAME }),
+      el("span", { className: "badge", textContent: "BOT" }),
+      el("p", { textContent: line }))));
+  $("messages").scrollTop = 0;
+}
+function botButton() {
+  const b = el("button", {}, el("img", { className: "pic", src: BOT_PIC, alt: "" }), BOT_NAME);
+  b.dataset.channel = "bot";
+  b.classList.toggle("on", channel?.id === "bot");
+  b.onclick = openBot;
+  return b;
+}
+
 // ---------- login ----------
 $("authForm").onsubmit = async (e) => {
   e.preventDefault();
@@ -145,6 +181,11 @@ async function start(session) {
 
   await loadServers();
   await showDms();
+  // first time on this account: the bot says hi
+  if (!user.user_metadata?.welcomed) {
+    openBot();
+    db.auth.updateUser({ data: { welcomed: true } });
+  }
 }
 
 // ---------- servers + DMs ----------
@@ -187,7 +228,7 @@ async function showDms(keepChat) {
   $("serverTools").hidden = true; $("showHome").hidden = true; $("newDm").hidden = false;
   const rows = must(await db.from("dm_members").select("channel_id, profiles(id, username, avatar_path, about)").neq("user_id", me.id));
   if (server) return;
-  $("channelList").replaceChildren(...rows.map((r) => {
+  $("channelList").replaceChildren(botButton(), ...rows.map((r) => {
     people.set(r.profiles.id, r.profiles);
     const b = channelButton({ id: r.channel_id, kind: "dm" }, "@" + r.profiles.username);
     b.prepend(el("img", { className: "pic", src: picUrl(r.profiles), alt: "" }));
@@ -386,6 +427,30 @@ $("recordBtn").onclick = async () => {
   $("recordBtn").classList.add("recording");
   toast("recording... press 🎙️ again to send");
 };
+
+// ---------- snow ----------
+(() => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const canvas = el("canvas", { id: "snow" }), ctx = canvas.getContext("2d");
+  document.body.prepend(canvas);
+  const size = () => { canvas.width = innerWidth; canvas.height = innerHeight; };
+  addEventListener("resize", size); size();
+  const flakes = Array.from({ length: 130 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 3, drift: Math.random() * 6 }));
+  let last = 0;
+  requestAnimationFrame(function fall(t) {
+    const dt = Math.min(t - last, 50) / 1000; last = t;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#ffffffcc";
+    for (const f of flakes) {
+      f.y += (dt * (15 + f.r * 14)) / canvas.height;
+      if (f.y > 1.02) { f.y = -0.02; f.x = Math.random(); }
+      ctx.beginPath();
+      ctx.arc(f.x * canvas.width + Math.sin(t / 1500 + f.drift) * 18, f.y * canvas.height, f.r, 0, 7);
+      ctx.fill();
+    }
+    requestAnimationFrame(fall);
+  });
+})();
 
 // ---------- go ----------
 (async () => {
