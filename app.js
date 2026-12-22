@@ -14,7 +14,7 @@ const STARTER = `<style>
 <script>let n = 0;<\/script>`;
 
 let db, user, me, server = null, channel = null, feed = null;
-let names = new Map(), unread = new Set(), recorder = null, loadId = 0;
+let people = new Map(), unread = new Set(), recorder = null, loadId = 0;
 
 function el(tag, props = {}, ...kids) {
   const e = Object.assign(document.createElement(tag), props);
@@ -41,6 +41,67 @@ function applyTheme(theme = {}) {
   }
 }
 
+const NAME_RULE = /^[a-z0-9._-]{3,16}$/;
+// picture, or a sticker with their first letter
+function picUrl(p) {
+  if (p?.avatar_path) return db.storage.from("avatars").getPublicUrl(p.avatar_path).data.publicUrl;
+  const letter = (p?.username ?? "?")[0].toUpperCase();
+  return "data:image/svg+xml," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="#8be0c4"/><text x="20" y="28" font-size="22" font-family="sans-serif" font-weight="bold" text-anchor="middle" fill="#0e081c">${letter}</text></svg>`);
+}
+function showMe() {
+  people.set(me.id, me);
+  $("me").textContent = "@" + me.username;
+  $("myPic").src = $("setPic").src = picUrl(me);
+}
+function showCard(p) {
+  $("cardPic").src = picUrl(p);
+  $("cardName").textContent = "@" + p.username;
+  $("cardAbout").textContent = p.about || "";
+  $("card").showModal();
+}
+
+// ---------- settings ----------
+$("settingsBtn").onclick = () => {
+  $("setName").value = me.username; $("setAbout").value = me.about || ""; $("setPass").value = "";
+  $("settings").showModal();
+};
+$("closeSettings").onclick = () => $("settings").close();
+// messages inside an open dialog would hide the toast, so use alert here
+async function saveMe(fields) {
+  const { data, error } = await db.from("profiles").update(fields).eq("id", me.id).select().single();
+  if (error) { alert(error.code === "23505" ? "that username is taken" : error.message); return false; }
+  me = data; showMe();
+  return true;
+}
+$("saveProfile").onclick = async () => {
+  const username = $("setName").value.trim().toLowerCase();
+  if (username !== me.username && !NAME_RULE.test(username)) return alert("username: 3-16 of a-z, 0-9, . _ - (no emojis or spaces)");
+  const fields = { about: $("setAbout").value.trim() };
+  if (username !== me.username) fields.username = username;
+  if (await saveMe(fields)) alert("saved!");
+};
+$("picFile").onchange = async () => {
+  const f = $("picFile").files[0];
+  $("picFile").value = "";
+  if (!f) return;
+  if (f.size > 2 * 1024 * 1024) return alert("picture too big (2 MB max)");
+  const old = me.avatar_path, path = `${me.id}/${crypto.randomUUID()}.${f.type.split("/")[1]}`;
+  const { error } = await db.storage.from("avatars").upload(path, f, { contentType: f.type });
+  if (error) return alert(error.message);
+  if (await saveMe({ avatar_path: path }) && old) await db.storage.from("avatars").remove([old]);
+};
+$("picRemove").onclick = async () => {
+  const old = me.avatar_path;
+  if (old && await saveMe({ avatar_path: null })) await db.storage.from("avatars").remove([old]);
+};
+$("savePass").onclick = async () => {
+  const password = $("setPass").value;
+  if (password.length < 6) return alert("at least 6 characters");
+  const { error } = await db.auth.updateUser({ password });
+  $("setPass").value = "";
+  alert(error ? error.message : "password changed");
+};
+
 // ---------- login ----------
 $("authForm").onsubmit = async (e) => {
   e.preventDefault();
@@ -48,8 +109,10 @@ $("authForm").onsubmit = async (e) => {
   const email = $("email").value, password = $("password").value;
   let res;
   if (e.submitter.name === "signup") {
-    const username = $("username").value;
-    if (!username) return ($("authError").textContent = "pick a username");
+    const username = $("username").value.trim().toLowerCase();
+    if (!NAME_RULE.test(username)) return ($("authError").textContent = "pick a username: 3-16 of a-z, 0-9, . _ -");
+    const { data: free } = await db.rpc("username_free", { wanted: username });
+    if (free === false) return ($("authError").textContent = "that username is taken");
     res = await db.auth.signUp({ email, password, options: { data: { username }, emailRedirectTo: location.href } });
     if (!res.error && !res.data.session) return ($("authError").textContent = "check your email, then log in");
   } else {
@@ -64,8 +127,7 @@ async function start(session) {
   if (!session || user) return;
   user = session.user;
   me = must(await db.from("profiles").select().eq("id", user.id).single());
-  names.set(me.id, me.username);
-  $("me").textContent = "@" + me.username;
+  showMe();
   $("auth").hidden = true; $("app").hidden = false;
 
   // one live feed for everything I'm allowed to see
@@ -123,11 +185,13 @@ async function showDms(keepChat) {
   markRail();
   $("sideTitle").textContent = "DMs";
   $("serverTools").hidden = true; $("showHome").hidden = true; $("newDm").hidden = false;
-  const rows = must(await db.from("dm_members").select("channel_id, profiles(id, username)").neq("user_id", me.id));
+  const rows = must(await db.from("dm_members").select("channel_id, profiles(id, username, avatar_path, about)").neq("user_id", me.id));
   if (server) return;
   $("channelList").replaceChildren(...rows.map((r) => {
-    names.set(r.profiles.id, r.profiles.username);
-    return channelButton({ id: r.channel_id, kind: "dm" }, "@" + r.profiles.username);
+    people.set(r.profiles.id, r.profiles);
+    const b = channelButton({ id: r.channel_id, kind: "dm" }, "@" + r.profiles.username);
+    b.prepend(el("img", { className: "pic", src: picUrl(r.profiles), alt: "" }));
+    return b;
   }));
 }
 
@@ -215,6 +279,7 @@ $("editor").onclose = () => { applyTheme(server?.theme); $("preview").srcdoc = "
 async function openChannel(c, label) {
   clearChat();
   channel = c;
+  people = new Map([[me.id, me]]); // reload names + pictures
   const mine = loadId;
   unread.delete(c.id);
   document.querySelectorAll("#channelList button").forEach((b) => {
@@ -245,16 +310,18 @@ function addMessage(m, channelId) {
 }
 async function render(m, channelId) {
   if (channel?.id !== channelId || document.querySelector(`[data-msg="${m.id}"]`)) return;
-  if (!names.has(m.author)) {
+  if (!people.has(m.author)) {
     const { data } = await db.from("profiles").select().eq("id", m.author).single();
-    names.set(m.author, data?.username ?? "someone");
+    people.set(m.author, data ?? { username: "someone" });
   }
+  const who = people.get(m.author);
   let url;
   if (m.media_path) url = (await db.storage.from("media").createSignedUrl(m.media_path, 3600)).data?.signedUrl;
   if (channel?.id !== channelId) return;
 
   const row = el("div", { className: "msg" },
-    el("b", { textContent: names.get(m.author) }),
+    el("img", { className: "pic", src: picUrl(who), alt: "", onclick: () => showCard(who) }),
+    el("b", { textContent: who.username, onclick: () => showCard(who) }),
     el("time", { textContent: new Date(m.created_at).toLocaleString([], { dateStyle: "short", timeStyle: "short" }) }));
   row.dataset.msg = m.id;
   if (m.author === me.id) {
