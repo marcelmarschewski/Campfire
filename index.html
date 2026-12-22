@@ -25,7 +25,7 @@
     <p>pull up a log and chat</p>
     <input id="email" type="email" placeholder="email" autocomplete="email" required>
     <input id="password" type="password" placeholder="password (6+ letters)" minlength="6" autocomplete="current-password" required>
-    <input id="username" placeholder="username (only for new accounts)" pattern="[a-z0-9_]{3,20}" title="3-20 of: a-z 0-9 _">
+    <input id="username" placeholder="username (only for new accounts)" maxlength="16" pattern="[A-Za-z0-9._\-]{3,16}" title="3-16 of: letters, numbers, . _ -" autocapitalize="off">
     <button name="login">Log in</button>
     <button name="signup" class="alt">Make account</button>
     <p id="authError" class="error"></p>
@@ -49,7 +49,7 @@
       <button id="copyInvite">copy invite</button>
     </div>
     <button id="newDm">+ new DM</button>
-    <footer><span id="me"></span><button id="logout">log out</button></footer>
+    <footer><button id="settingsBtn" title="Settings"><img id="myPic" class="pic" alt=""><span id="me"></span> ⚙️</button></footer>
   </aside>
 
   <section id="chat">
@@ -101,6 +101,27 @@
     <button id="saveCode">save</button>
     <button id="closeEditor" class="alt">close</button>
   </div>
+</dialog>
+
+<dialog id="settings">
+  <h2>Settings</h2>
+  <div class="row"><img id="setPic" class="pic big" alt="your picture">
+    <label class="tool">change picture<input id="picFile" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden></label>
+    <button type="button" id="picRemove" class="alt">remove</button></div>
+  <label>username <input id="setName" maxlength="16" autocapitalize="off"></label>
+  <label>about me <textarea id="setAbout" maxlength="190" rows="3"></textarea></label>
+  <button id="saveProfile">save profile</button>
+  <label>new password <input id="setPass" type="password" minlength="6" autocomplete="new-password"></label>
+  <button id="savePass">change password</button>
+  <button id="closeSettings" class="alt">close</button>
+  <button id="logout" class="danger">log out</button>
+</dialog>
+
+<dialog id="card">
+  <img id="cardPic" class="pic big" alt="">
+  <h2 id="cardName"></h2>
+  <p id="cardAbout"></p>
+  <form method="dialog"><button>close</button></form>
 </dialog>
 
 <div id="toast" hidden></div>
