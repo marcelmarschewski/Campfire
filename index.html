@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- stops server-made pages from sending people to other websites inside their frame -->
+<meta http-equiv="Content-Security-Policy" content="frame-src 'none'">
+<title>Campfire</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="fire" viewBox="0 0 64 64">
+    <path d="M33 4c3 12 17 17 17 32a18 18 0 0 1-36 0c0-8 4-12 7-17 1 5 3 7 6 8-2-9 1-17 6-23z" fill="#ff7a45" stroke="#1b1230" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M32 29c2 7 9 9 9 16a9 9 0 0 1-18 0c0-6 6-9 9-16z" fill="#ffd166"/>
+    <path d="M10 52l44 9M54 52l-44 9" stroke="#8a5a44" stroke-width="6" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<section id="auth" class="center">
+  <form id="authForm" class="card">
+    <svg class="logo"><use href="#fire"/></svg>
+    <h1>Campfire</h1>
+    <p>pull up a log and chat</p>
+    <input id="email" type="email" placeholder="email" autocomplete="email" required>
+    <input id="password" type="password" placeholder="password (6+ letters)" minlength="6" autocomplete="current-password" required>
+    <input id="username" placeholder="username (only for new accounts)" pattern="[a-z0-9_]{3,20}" title="3-20 of: a-z 0-9 _">
+    <button name="login">Log in</button>
+    <button name="signup" class="alt">Make account</button>
+    <p id="authError" class="error"></p>
+  </form>
+</section>
+
+<main id="app" hidden>
+  <nav id="rail">
+    <button id="homeBtn" class="blob" title="DMs"><svg><use href="#fire"/></svg></button>
+    <div id="serverList"></div>
+    <button id="newServer" class="blob add" title="Make a server">+</button>
+    <button id="joinServer" class="blob add" title="Join with invite">↪</button>
+  </nav>
+
+  <aside id="side">
+    <header><h2 id="sideTitle">DMs</h2></header>
+    <div id="channelList"></div>
+    <div id="serverTools">
+      <button id="addChannel">+ channel</button>
+      <button id="editServer">&lt;/&gt; code server</button>
+      <button id="copyInvite">copy invite</button>
+    </div>
+    <button id="newDm">+ new DM</button>
+    <footer><span id="me"></span><button id="logout">log out</button></footer>
+  </aside>
+
+  <section id="chat">
+    <header>
+      <h3 id="chatTitle">pick a chat</h3>
+      <button id="showHome" hidden>server page</button>
+      <button id="callBtn" hidden>📞 join call</button>
+    </header>
+
+    <div id="call" hidden>
+      <div id="tiles"></div>
+      <div class="controls">
+        <button id="micBtn">🎤 mute</button>
+        <button id="camBtn">📷 camera</button>
+        <button id="screenBtn">🖥️ share screen</button>
+        <button id="leaveBtn" class="danger">leave</button>
+      </div>
+    </div>
+
+    <div id="homeWrap" hidden>
+      <small>This page was coded by the server owner. Never type passwords into it.</small>
+      <iframe id="homeFrame" sandbox="allow-scripts" title="server page"></iframe>
+    </div>
+
+    <div id="messages"></div>
+
+    <form id="composer" hidden>
+      <label class="tool" title="Send a picture">🖼️<input id="file" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden></label>
+      <button type="button" id="recordBtn" class="tool" title="Record a voice message">🎙️</button>
+      <input id="text" placeholder="say something..." maxlength="4000" autocomplete="off">
+      <button>send</button>
+    </form>
+  </section>
+</main>
+
+<dialog id="editor">
+  <h2>Code your server</h2>
+  <div class="colors">
+    <label>sky <input type="color" id="c_bg"></label>
+    <label>panels <input type="color" id="c_panel"></label>
+    <label>accent <input type="color" id="c_accent"></label>
+    <label>text <input type="color" id="c_text"></label>
+  </div>
+  <div class="split">
+    <textarea id="code" spellcheck="false" maxlength="100000"></textarea>
+    <iframe id="preview" sandbox="allow-scripts" title="preview"></iframe>
+  </div>
+  <div class="controls">
+    <button id="saveCode">save</button>
+    <button id="closeEditor" class="alt">close</button>
+  </div>
+</dialog>
+
+<div id="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="calls.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
