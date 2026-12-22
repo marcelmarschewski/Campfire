@@ -43,6 +43,16 @@ footer{display:flex;justify-content:space-between;align-items:center;gap:6px;pad
 #composer{display:flex;gap:8px;padding:10px;border-top:3px dashed var(--ink)}
 #text{flex:1}
 .recording{background:#ff5c7a!important}
+.pic{width:30px;height:30px;border-radius:50%;object-fit:cover;border:2px solid var(--ink);vertical-align:middle;margin-right:8px;cursor:pointer}
+.msg img.pic{display:inline-block;width:30px;height:30px;border-radius:50%;transform:none}
+.pic.big{width:84px;height:84px;align-self:center}
+#settingsBtn{flex:1;display:flex;align-items:center;gap:4px;min-width:0;padding:4px 8px}
+#me{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#settings,#card{width:min(420px,94vw);height:auto;max-height:94vh}
+#card{text-align:center}
+#card p{white-space:pre-wrap;overflow-wrap:anywhere}
+#settings label:not(.tool){display:flex;flex-direction:column;gap:4px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 #call{border-bottom:3px dashed var(--ink);padding:10px}
 #tiles{display:flex;flex-wrap:wrap;gap:10px;max-height:40vh;overflow-y:auto}
 .tile{background:var(--bg);border:3px solid var(--ink);border-radius:16px;padding:6px;width:220px;text-align:center}
