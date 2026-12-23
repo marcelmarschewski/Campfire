@@ -1,6 +1,8 @@
 :root{--bg:#1b1230;--panel:#2a1d47;--accent:#ff7a45;--text:#fff4e0;--ink:#0e081c}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+#installBar{display:flex;justify-content:center;gap:8px;height:52px;padding-top:8px}
+body.has-install #app,body.has-install #auth{height:calc(100% - 52px)}
 #snow{position:fixed;inset:0;z-index:-1;pointer-events:none}
 .badge{font-size:10px;font-weight:bold;background:#8ecbff;color:var(--ink);border-radius:6px;padding:1px 5px;margin-left:6px}
 body{margin:0;height:100vh;height:100dvh;color:var(--text);font:16px "Trebuchet MS","Comic Sans MS",sans-serif;
