@@ -452,6 +452,31 @@ $("recordBtn").onclick = async () => {
   });
 })();
 
+// ---------- install as app ----------
+(() => {
+  const inApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  let ask = null;
+  const show = (yes) => { $("installBar").hidden = !yes; document.body.classList.toggle("has-install", yes); };
+  let hidden = false;
+  try { hidden = localStorage.getItem("campfire-no-install") === "1"; } catch {}
+  show(!inApp && !hidden);
+  addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); ask = e; });
+  addEventListener("appinstalled", () => show(false));
+  $("installBtn").onclick = async () => {
+    if (ask) {
+      const prompt_ = ask; ask = null; // the browser only lets us use it once
+      prompt_.prompt();
+      if ((await prompt_.userChoice).outcome === "accepted") show(false);
+    } else {
+      alert("Already installed? Open Campfire from your desktop or start menu.\n\nIf not:\n• Brave: menu ≡ → Save and Share → Install\n• Chrome: menu ⋮ → Cast, save, and share → Install page as app\n• Edge: menu … → Apps → Install this site as an app\n• iPhone: Share button → Add to Home Screen");
+    }
+  };
+  $("installClose").onclick = () => {
+    show(false);
+    try { localStorage.setItem("campfire-no-install", "1"); } catch {}
+  };
+})();
+
 // ---------- go ----------
 (async () => {
   if (cfg.url.startsWith("PASTE")) {
