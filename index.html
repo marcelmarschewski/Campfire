@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <meta name="theme-color" content="#1b1230">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 
@@ -20,6 +20,11 @@
     <path d="M10 52l44 9M54 52l-44 9" stroke="#8a5a44" stroke-width="6" stroke-linecap="round"/>
   </symbol>
 </svg>
+
+<div id="installBar" hidden>
+  <button id="installBtn">⬇️ add Campfire to desktop</button>
+  <button id="installClose" class="alt" title="hide">✕</button>
+</div>
 
 <section id="auth" class="center">
   <form id="authForm" class="card">
@@ -130,8 +135,8 @@
 <div id="toast" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js?v=4"></script>
-<script src="calls.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="calls.js?v=5"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
